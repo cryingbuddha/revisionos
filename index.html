@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RevisionOS">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RevisionOS</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --card: #1a1a1a;
+      --accent: #4A90D9;
+      --text: #ffffff;
+      --muted: #888888;
+      --danger: #E24B4A;
+      --success: #4CAF50;
+      --warning: #EF9F27;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      color-scheme: dark;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 20px 16px 96px;
+      position: relative;
+    }
+
+    main {
+      position: relative;
+      min-height: calc(100vh - 140px);
+    }
+
+    .screen {
+      display: block;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+      padding-bottom: 80px;
+    }
+
+    .screen.active {
+      position: relative;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .today-date {
+      margin: 4px 0 16px;
+      font-size: 28px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .summary-card,
+    .topic-card,
+    .empty-state,
+    .placeholder-card,
+    .welcome-card,
+    .all-topic-card,
+    .recent-item,
+    .form-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .summary-card:active,
+    .topic-card:active,
+    .empty-state:active,
+    .placeholder-card:active,
+    .welcome-card:active,
+    .all-topic-card:active,
+    .recent-item:active,
+    .form-card:active {
+      transform: scale(0.98);
+    }
+
+    .summary-card {
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card.due {
+      background: rgba(226, 75, 74, 0.14);
+      border-color: rgba(226, 75, 74, 0.25);
+    }
+
+    .summary-card.clear {
+      background: rgba(76, 175, 80, 0.14);
+      border-color: rgba(76, 175, 80, 0.25);
+    }
+
+    .summary-count {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .summary-message {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .screen-title {
+      margin: 4px 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .screen-subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f2f2f2;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 12px;
+      background: #121212;
+      color: var(--text);
+      padding: 13px 14px;
+      font: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .field input::placeholder {
+      color: #666666;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: rgba(74, 144, 217, 0.8);
+      box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.18);
+    }
+
+    .submit-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 14px 16px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .recent-header {
+      margin: 2px 0 10px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .recent-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .recent-item {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 14px 15px;
+    }
+
+    .recent-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .recent-meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .form-error {
+      display: none;
+      margin-top: 10px;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .form-error.show {
+      display: block;
+    }
+
+    .topic-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .topic-card {
+      padding: 16px;
+    }
+
+    .topic-name {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+
+    .topic-subject,
+    .topic-meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .topic-meta {
+      margin-top: 4px;
+    }
+
+    .all-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-chip {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f2f2f2;
+    }
+
+    .search-field {
+      margin-bottom: 14px;
+    }
+
+    .search-field input {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 12px;
+      background: #121212;
+      color: var(--text);
+      padding: 13px 14px;
+      font: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .search-field input::placeholder {
+      color: #666666;
+    }
+
+    .search-field input:focus {
+      border-color: rgba(74, 144, 217, 0.8);
+      box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.18);
+    }
+
+    .all-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .all-topic-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      padding: 16px;
+    }
+
+    .all-topic-name {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 4px;
+      color: #ffffff;
+    }
+
+    .all-topic-subject {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .due-status {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+
+    .due-status.overdue {
+      color: var(--danger);
+    }
+
+    .due-status.today {
+      color: var(--warning);
+    }
+
+    .due-status.upcoming {
+      color: #dddddd;
+    }
+
+    .all-topic-mini {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .all-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-action-btn {
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: #121212;
+      color: #ffffff;
+      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .reschedule-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 8px;
+    }
+
+    .reschedule-panel input {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 12px;
+      background: #121212;
+      color: var(--text);
+      padding: 12px 14px;
+      font: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .reschedule-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #ffffff;
+    }
+
+    .mini-btn.primary {
+      background: var(--accent);
+      flex: 1;
+    }
+
+    .mini-btn.ghost {
+      background: #2a2a2a;
+      color: #f2f2f2;
+    }
+
+    .all-empty {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .score-btn {
+      border: 0;
+      color: #ffffff;
+      border-radius: 10px;
+      min-height: 34px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .score-btn:active {
+      transform: scale(0.97);
+    }
+
+    .score-btn.tap-pop {
+      transform: scale(1.08);
+    }
+
+    .topic-card.score-exit {
+      transform: translateX(16px) scale(0.98);
+      opacity: 0;
+    }
+
+    .score-btn.red {
+      background: var(--danger);
+    }
+
+    .score-btn.orange {
+      background: var(--warning);
+    }
+
+    .score-btn.green {
+      background: var(--success);
+    }
+
+    .empty-state {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+    }
+
+    .empty-state .emoji {
+      font-size: 42px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .placeholder-card {
+      padding: 20px;
+      color: var(--muted);
+    }
+
+    .welcome-card {
+      padding: 18px;
+      margin-top: 12px;
+      background: linear-gradient(180deg, rgba(74, 144, 217, 0.18), rgba(26, 26, 26, 0.95));
+    }
+
+    .welcome-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .welcome-copy {
+      color: #d9d9d9;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: min(100%, 480px);
+      background: rgba(15, 15, 15, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      padding: 8px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .nav-btn .icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .nav-btn .label {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      background: rgba(74, 144, 217, 0.12);
+    }
+
+    .nav-btn:active {
+      transform: scale(0.98);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%) translateY(14px);
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(26, 26, 26, 0.98);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 10px 14px;
+      width: min(100%, 480px);
+      text-align: center;
+      font-size: 13px;
+      z-index: 30;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <main>
+      <section id="screen-home" class="screen active" aria-label="Home screen"></section>
+      <section id="screen-log" class="screen" aria-label="Log Study screen">
+        <div class="screen-title">What did you study today?</div>
+        <div class="screen-subtitle">Log a topic → we handle the revision schedule automatically</div>
+        <form id="log-form" class="form-card">
+          <div class="field">
+            <label for="topic-name">Topic Name</label>
+            <input id="topic-name" name="topicName" type="text" placeholder="e.g. Dynamic Programming, Process Synchronization" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="subject">Subject</label>
+            <select id="subject" name="subject">
+              <option value="" selected disabled>Select subject</option>
+              <option>Algorithms</option>
+              <option>Data Structures</option>
+              <option>C Programming</option>
+              <option>Discrete Mathematics</option>
+              <option>Digital Logic</option>
+              <option>Computer Organisation &amp; Architecture</option>
+              <option>Operating Systems</option>
+              <option>DBMS</option>
+              <option>Computer Networks</option>
+              <option>Theory of Computation</option>
+              <option>Compiler Design</option>
+              <option>Engineering Mathematics</option>
+              <option>General Aptitude</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="date-studied">Date Studied</label>
+            <input id="date-studied" name="dateStudied" type="date">
+          </div>
+          <button class="submit-btn" type="submit">Add to Revision Schedule →</button>
+          <div id="log-error" class="form-error"></div>
+        </form>
+        <div class="recent-header">Recently Logged Today</div>
+        <div id="recently-logged-list" class="recent-list"></div>
+      </section>
+      <section id="screen-all" class="screen" aria-label="All Topics screen">
+        <div class="screen-title">All Topics</div>
+        <div id="all-topics-root"></div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Bottom navigation">
+    <button id="tab-home" class="nav-btn active" type="button" data-target="home">
+      <span class="icon">🏠</span>
+      <span class="label">Home</span>
+    </button>
+    <button id="tab-log" class="nav-btn" type="button" data-target="log">
+      <span class="icon">➕</span>
+      <span class="label">Log Study</span>
+    </button>
+    <button id="tab-all" class="nav-btn" type="button" data-target="all">
+      <span class="icon">📋</span>
+      <span class="label">All Topics</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    function getTodayString() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      return year + '-' + month + '-' + day;
+    }
+
+    function addDaysToDate(dateString, days) {
+      const date = new Date(dateString + 'T00:00:00');
+      date.setDate(date.getDate() + days);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return year + '-' + month + '-' + day;
+    }
+
+    function formatDisplayDate(dateString) {
+      const date = new Date(dateString + 'T00:00:00');
+      return date.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function isOverdue(dateString) {
+      return dateString < getTodayString();
+    }
+
+    function isDueToday(dateString) {
+      return dateString === getTodayString();
+    }
+
+    function getTopics() {
+      const storedTopics = localStorage.getItem('revisionos_topics');
+      if (!storedTopics) {
+        return [];
+      }
+
+      try {
+        const parsedTopics = JSON.parse(storedTopics);
+        return Array.isArray(parsedTopics) ? parsedTopics : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveTopics(topics) {
+      localStorage.setItem('revisionos_topics', JSON.stringify(topics));
+    }
+
+    function getTopicsDueToday() {
+      const today = getTodayString();
+      return getTopics().filter(function (topic) {
+        return topic.nextReviewDate <= today;
+      });
+    }
+
+    function addTopic(topicObj) {
+      const topics = getTopics();
+      topics.push(topicObj);
+      saveTopics(topics);
+      return topicObj;
+    }
+
+    function updateTopic(id, updatedFields) {
+      const topics = getTopics();
+      const updatedTopics = topics.map(function (topic) {
+        if (topic.id === id) {
+          return Object.assign({}, topic, updatedFields);
+        }
+        return topic;
+      });
+      saveTopics(updatedTopics);
+      return updatedTopics.find(function (topic) {
+        return topic.id === id;
+      }) || null;
+    }
+
+    function deleteTopic(id) {
+      const topics = getTopics();
+      const filteredTopics = topics.filter(function (topic) {
+        return topic.id !== id;
+      });
+      saveTopics(filteredTopics);
+      return filteredTopics;
+    }
+
+    function calculateSM2(repetitionNumber, easinessFactor, intervalDays, qualityScore) {
+      let newInterval;
+      let newEF = easinessFactor;
+      let newRepetition;
+
+      if (qualityScore >= 3) {
+        if (repetitionNumber === 0) {
+          newInterval = 1;
+        } else if (repetitionNumber === 1) {
+          newInterval = 6;
+        } else {
+          newInterval = Math.round(intervalDays * easinessFactor);
+        }
+
+        newEF = easinessFactor + (0.1 - (5 - qualityScore) * (0.08 + (5 - qualityScore) * 0.02));
+        if (newEF < 1.3) {
+          newEF = 1.3;
+        }
+        newRepetition = repetitionNumber + 1;
+      } else {
+        newInterval = 1;
+        newRepetition = 0;
+        newEF = easinessFactor;
+      }
+
+      return {
+        newInterval: newInterval,
+        newEF: parseFloat(newEF.toFixed(2)),
+        newRepetition: newRepetition
+      };
+    }
+
+    let allTopicsSearchQuery = '';
+    let openRescheduleTopicId = null;
+
+    function getTopicId() {
+      return String(Date.now()) + String(Math.random());
+    }
+
+    function getLogTopicId() {
+      return String(Date.now()) + String(Math.random()).slice(2, 6);
+    }
+
+    function formatHomeDate(dateString) {
+      const date = new Date(dateString + 'T00:00:00');
+      return date.toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function formatShortDate(dateString) {
+      return formatDisplayDate(dateString);
+    }
+
+    function getDateDifferenceInDays(laterDateString, earlierDateString) {
+      const laterDate = new Date(laterDateString + 'T00:00:00');
+      const earlierDate = new Date(earlierDateString + 'T00:00:00');
+      return Math.round((laterDate - earlierDate) / 86400000);
+    }
+
+    function getAllTopicsStatus(topic, today) {
+      if (isOverdue(topic.nextReviewDate)) {
+        return {
+          text: '⚠️ Overdue · ' + getDateDifferenceInDays(today, topic.nextReviewDate) + ' days ago',
+          className: 'overdue'
+        };
+      }
+
+      if (isDueToday(topic.nextReviewDate)) {
+        return {
+          text: '📅 Due Today',
+          className: 'today'
+        };
+      }
+
+      return {
+        text: '⏳ In ' + getDateDifferenceInDays(topic.nextReviewDate, today) + ' days · ' + formatDisplayDate(topic.nextReviewDate),
+        className: 'upcoming'
+      };
+    }
+
+    function renderAllTopicCard(topic, today) {
+      const status = getAllTopicsStatus(topic, today);
+      const rescheduleOpen = openRescheduleTopicId === topic.id;
+
+      let html = '';
+      html += '<article class="all-topic-card" data-topic-id="' + topic.id + '">';
+      html += '<div class="all-topic-name">' + escapeHtml(topic.topicName) + '</div>';
+      html += '<div class="all-topic-subject">' + escapeHtml(topic.subject) + '</div>';
+      html += '<div class="due-status ' + status.className + '">' + status.text + '</div>';
+      html += '<div class="all-topic-mini">Rep #' + ((topic.repetitionNumber || 0) + 1) + ' · EF: ' + Number(topic.easinessFactor || 0).toFixed(2) + ' · Interval: ' + (topic.intervalDays || 1) + ' days</div>';
+      html += '<div class="all-actions">';
+      html += '<button class="icon-action-btn" type="button" data-all-action="toggle-reschedule" data-topic-id="' + topic.id + '" aria-label="Reschedule ' + escapeHtml(topic.topicName) + '">📅</button>';
+      html += '<button class="icon-action-btn" type="button" data-all-action="delete-topic" data-topic-id="' + topic.id + '" aria-label="Delete ' + escapeHtml(topic.topicName) + '">🗑️</button>';
+      html += '</div>';
+
+      if (rescheduleOpen) {
+        html += '<div class="reschedule-panel">';
+        html += '<input id="reschedule-date-' + topic.id + '" type="date" value="' + topic.nextReviewDate + '">';
+        html += '<div class="reschedule-actions">';
+        html += '<button class="mini-btn primary" type="button" data-all-action="confirm-reschedule" data-topic-id="' + topic.id + '">Confirm</button>';
+        html += '<button class="mini-btn ghost" type="button" data-all-action="cancel-reschedule" data-topic-id="' + topic.id + '">Cancel</button>';
+        html += '</div>';
+        html += '</div>';
+      }
+
+      html += '</article>';
+      return html;
+    }
+
+    function loadAllTopics() {
+      const root = document.getElementById('all-topics-root');
+      if (!root) {
+        return;
+      }
+
+      const today = getTodayString();
+      const allTopics = getTopics().slice().sort(function (left, right) {
+        if (left.nextReviewDate < right.nextReviewDate) {
+          return -1;
+        }
+        if (left.nextReviewDate > right.nextReviewDate) {
+          return 1;
+        }
+        return 0;
+      });
+
+      const searchQuery = allTopicsSearchQuery.trim().toLowerCase();
+      const filteredTopics = allTopics.filter(function (topic) {
+        if (!searchQuery) {
+          return true;
+        }
+
+        const topicName = String(topic.topicName || '').toLowerCase();
+        const subject = String(topic.subject || '').toLowerCase();
+        return topicName.indexOf(searchQuery) !== -1 || subject.indexOf(searchQuery) !== -1;
+      });
+
+      const totalCount = allTopics.length;
+      const dueCount = allTopics.filter(function (topic) {
+        return isDueToday(topic.nextReviewDate);
+      }).length;
+      const overdueCount = allTopics.filter(function (topic) {
+        return isOverdue(topic.nextReviewDate);
+      }).length;
+
+      let html = '';
+      html += '<div class="all-stats">';
+      html += '<div class="stat-chip">Total: ' + totalCount + ' topics</div>';
+      html += '<div class="stat-chip">Due today: ' + dueCount + '</div>';
+      html += '<div class="stat-chip">Overdue: ' + overdueCount + '</div>';
+      html += '</div>';
+      html += '<div class="search-field"><input id="all-search" type="search" placeholder="Search topics or subjects..." value="' + escapeHtml(allTopicsSearchQuery) + '"></div>';
+
+      if (totalCount === 0) {
+        html += '<div class="all-empty">No topics yet. Go log what you studied! ➕</div>';
+        root.innerHTML = html;
+        return;
+      }
+
+      if (filteredTopics.length === 0) {
+        html += '<div class="all-empty">No matching topics.</div>';
+        root.innerHTML = html;
+        return;
+      }
+
+      html += '<div class="all-list">';
+      filteredTopics.forEach(function (topic) {
+        html += renderAllTopicCard(topic, today);
+      });
+      html += '</div>';
+
+      root.innerHTML = html;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+
+      if (window.__revisionOsToastTimer) {
+        clearTimeout(window.__revisionOsToastTimer);
+      }
+
+      window.__revisionOsToastTimer = setTimeout(function () {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+
+    function bootstrapPwa() {
+      const manifest = {
+        name: 'RevisionOS',
+        short_name: 'RevisionOS',
+        start_url: './index.html',
+        scope: './',
+        display: 'standalone',
+        background_color: '#0f0f0f',
+        theme_color: '#0f0f0f',
+        icons: [
+          {
+            src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f0f0f"/><rect x="24" y="24" width="144" height="144" rx="34" fill="#1a1a1a" stroke="#4A90D9" stroke-width="8"/><text x="96" y="125" text-anchor="middle" font-family="system-ui, sans-serif" font-size="74" font-weight="800" fill="#4A90D9">R</text></svg>'),
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          },
+          {
+            src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="108" fill="#0f0f0f"/><rect x="64" y="64" width="384" height="384" rx="92" fill="#1a1a1a" stroke="#4A90D9" stroke-width="20"/><text x="256" y="330" text-anchor="middle" font-family="system-ui, sans-serif" font-size="200" font-weight="800" fill="#4A90D9">R</text></svg>'),
+            sizes: '512x512',
+            type: 'image/svg+xml'
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const existingManifest = document.querySelector('link[rel="manifest"]');
+      const manifestLink = existingManifest || document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = manifestUrl;
+      if (!existingManifest) {
+        document.head.appendChild(manifestLink);
+      }
+
+      const serviceWorkerSource = [
+        "const CACHE_NAME = 'revisionos-shell-v1';",
+        "const APP_SHELL_URL = new URL('index.html', self.registration.scope).href;",
+        "self.addEventListener('install', event => {",
+        "  event.waitUntil((async () => {",
+        "    try {",
+        "      const cache = await caches.open(CACHE_NAME);",
+        "      await cache.add(APP_SHELL_URL);",
+        "    } catch (error) {}",
+        "    self.skipWaiting();",
+        "  })());",
+        "});",
+        "self.addEventListener('activate', event => {",
+        "  event.waitUntil(self.clients.claim());",
+        "});",
+        "self.addEventListener('fetch', event => {",
+        "  if (event.request.mode !== 'navigate') {",
+        "    return;",
+        "  }",
+        "  event.respondWith((async () => {",
+        "    const cache = await caches.open(CACHE_NAME);",
+        "    const cached = await cache.match(event.request, { ignoreSearch: true }) || await cache.match(APP_SHELL_URL);",
+        "    if (cached) {",
+        "      return cached;",
+        "    }",
+        "    try {",
+        "      const response = await fetch(event.request);",
+        "      cache.put(APP_SHELL_URL, response.clone());",
+        "      return response;",
+        "    } catch (error) {",
+        "      return cache.match(APP_SHELL_URL);",
+        "    }",
+        "  })());",
+        "});"
+      ].join('\n');
+
+      if ('serviceWorker' in navigator) {
+        const serviceWorkerBlob = new Blob([serviceWorkerSource], { type: 'application/javascript' });
+        const serviceWorkerUrl = URL.createObjectURL(serviceWorkerBlob);
+
+        navigator.serviceWorker.register(serviceWorkerUrl).catch(function () {
+          return null;
+        });
+      }
+
+      if ('caches' in window && typeof fetch === 'function') {
+        fetch(location.href, { cache: 'no-store' })
+          .then(function (response) {
+            return caches.open('revisionos-shell-v1').then(function (cache) {
+              return cache.put(location.href, response.clone());
+            });
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+    }
+
+    function setActiveTab(tabName) {
+      const screens = ['home', 'log', 'all'];
+
+      screens.forEach(function (screenName) {
+        const screen = document.getElementById('screen-' + screenName);
+        const tab = document.getElementById('tab-' + screenName);
+        const isActive = screenName === tabName;
+
+        screen.classList.toggle('active', isActive);
+        tab.classList.toggle('active', isActive);
+      });
+
+      if (tabName === 'home') {
+        loadHomeScreen();
+      } else if (tabName === 'log') {
+        loadLogScreen();
+      } else if (tabName === 'all') {
+        loadAllTopics();
+      }
+    }
+
+    function loadHomeScreen() {
+      const screen = document.getElementById('screen-home');
+      const today = getTodayString();
+      const subjectSelect = document.getElementById('subject');
+      const dueCount = dueTopics.length;
+      const summaryClass = dueCount === 0 ? 'clear' : 'due';
+      const summaryMessage = dueCount + ' topics due today';
+
+      let html = '';
+      html += '<div class="today-date">' + formatHomeDate(today) + '</div>';
+      html += '<div class="summary-card ' + summaryClass + '">';
+      html += '<div class="summary-count">' + summaryMessage + '</div>';
+      if (dueCount === 0) {
+        html += '<div class="summary-message">All clear! Go study something new 🎯</div>';
+      }
+      html += '</div>';
+
+      if (totalCount === 0) {
+        html += '<div class="welcome-card"><div class="welcome-title">Welcome to RevisionOS 👋</div><div class="welcome-copy">Start by logging what you studied today → tap ➕</div></div>';
+        screen.innerHTML = html;
+        return;
+      }
+
+      if (dueCount === 0) {
+        html += '<div class="empty-state"><div><span class="emoji">✅</span><div>No topics due today.</div><div>Take a breath, then learn the next thing.</div></div></div>';
+        screen.innerHTML = html;
+        return;
+      }
+
+      html += '<div class="topic-list">';
+
+      dueTopics.forEach(function (topic) {
+        const reviewNumber = (topic.repetitionNumber || 0) + 1;
+        html += '<article class="topic-card" data-topic-id="' + topic.id + '">';
+        html += '<div class="topic-name">' + escapeHtml(topic.topicName) + '</div>';
+        html += '<div class="topic-subject">' + escapeHtml(topic.subject) + '</div>';
+        html += '<div class="topic-meta">Review #' + reviewNumber + '</div>';
+        html += '<div class="topic-meta">Studied on: ' + formatShortDate(topic.dateStudied) + '</div>';
+        html += '<div class="score-row">';
+
+        [0, 1, 2, 3, 4, 5].forEach(function (score) {
+          var tone = 'green';
+          if (score <= 2) {
+            tone = 'red';
+          } else if (score === 3) {
+            tone = 'orange';
+          }
+
+          html += '<button class="score-btn ' + tone + '" type="button" data-score="' + score + '" data-topic-id="' + topic.id + '">' + score + '</button>';
+        });
+
+        html += '</div>';
+        html += '</article>';
+      });
+
+      html += '</div>';
+      screen.innerHTML = html;
+    }
+
+    function handleScoreTap(scoreButton, topicId, score) {
+      const topicCard = scoreButton.closest('.topic-card');
+      scoreButton.classList.add('tap-pop');
+      if (topicCard) {
+        topicCard.classList.add('score-exit');
+      }
+
+      const topics = getTopics();
+      const topic = topics.find(function (item) {
+        return item.id === topicId;
+      });
+
+      if (!topic) {
+        return;
+      }
+
+      setTimeout(function () {
+        const result = calculateSM2(
+          topic.repetitionNumber || 0,
+          topic.easinessFactor || 2.5,
+          topic.intervalDays || 1,
+          score
+        );
+        const nextReviewDate = addDaysToDate(getTodayString(), result.newInterval);
+
+        updateTopic(topicId, {
+          repetitionNumber: result.newRepetition,
+          easinessFactor: result.newEF,
+          intervalDays: result.newInterval,
+          nextReviewDate: nextReviewDate
+        });
+
+        if (score >= 3) {
+          showToast('✅ Next review in ' + result.newInterval + ' days (' + formatShortDate(nextReviewDate) + ')');
+        } else {
+          showToast('🔁 Flagged for tomorrow — keep going!');
+        }
+
+        loadHomeScreen();
+      }, 160);
+    }
+
+    function loadLogScreen() {
+      const today = getTodayString();
+      const topicNameInput = document.getElementById('topic-name');
+      const subjectSelect = document.getElementById('subject');
+      const dateInput = document.getElementById('date-studied');
+      const errorBox = document.getElementById('log-error');
+
+      if (dateInput && !dateInput.value) {
+        dateInput.value = today;
+      }
+
+      if (subjectSelect && !subjectSelect.value) {
+        subjectSelect.selectedIndex = 0;
+      }
+
+      if (errorBox) {
+        errorBox.textContent = '';
+        errorBox.classList.remove('show');
+      }
+
+      renderRecentlyLoggedToday();
+
+      const form = document.getElementById('log-form');
+      if (form && !form.dataset.bound) {
+        form.addEventListener('submit', handleLogSubmit);
+        form.dataset.bound = 'true';
+      }
+    }
+
+    function renderRecentlyLoggedToday() {
+      const list = document.getElementById('recently-logged-list');
+      const today = getTodayString();
+      const recentTopics = getTopics()
+        .filter(function (topic) {
+          return topic.createdAt === today;
+        })
+        .slice()
+        .reverse()
+        .slice(0, 5);
+
+      if (!list) {
+        return;
+      }
+
+      if (recentTopics.length === 0) {
+        list.innerHTML = '<div class="recent-item"><div class="recent-meta">No topics logged today yet.</div></div>';
+        return;
+      }
+
+      list.innerHTML = recentTopics.map(function (topic) {
+        return '<div class="recent-item"><div class="recent-title">' + escapeHtml(topic.topicName) + '</div><div class="recent-meta">' + escapeHtml(topic.subject) + ' · Review in 1 day</div></div>';
+      }).join('');
+    }
+
+    function handleLogSubmit(event) {
+      event.preventDefault();
+
+      const topicNameInput = document.getElementById('topic-name');
+      const subjectSelect = document.getElementById('subject');
+      const dateInput = document.getElementById('date-studied');
+      const errorBox = document.getElementById('log-error');
+
+      const topicName = topicNameInput.value.trim();
+      const subject = subjectSelect.value;
+      const dateStudied = dateInput.value || getTodayString();
+
+      if (!topicName || !subject) {
+        if (errorBox) {
+          errorBox.textContent = 'Please enter a topic name and select a subject.';
+          errorBox.classList.add('show');
+        }
+        return;
+      }
+
+      if (errorBox) {
+        errorBox.textContent = '';
+        errorBox.classList.remove('show');
+      }
+
+      const nextReviewDate = addDaysToDate(dateStudied, 1);
+      const topicObj = {
+        id: getLogTopicId(),
+        topicName: topicName,
+        subject: subject,
+        dateStudied: dateStudied,
+        repetitionNumber: 0,
+        easinessFactor: 2.5,
+        intervalDays: 1,
+        nextReviewDate: nextReviewDate,
+        isManuallyAdded: false,
+        createdAt: getTodayString()
+      };
+
+      addTopic(topicObj);
+      showToast('✅ Added! First review on ' + formatDisplayDate(nextReviewDate));
+
+      topicNameInput.value = '';
+      renderRecentlyLoggedToday();
+      loadHomeScreen();
+    }
+
+    function handleAllSearchInput(event) {
+      allTopicsSearchQuery = event.target.value;
+      loadAllTopics();
+    }
+
+    function handleAllAction(action, topicId) {
+      const topics = getTopics();
+      const topic = topics.find(function (item) {
+        return item.id === topicId;
+      });
+
+      if (action === 'toggle-reschedule') {
+        openRescheduleTopicId = openRescheduleTopicId === topicId ? null : topicId;
+        loadAllTopics();
+        return;
+      }
+
+      if (action === 'cancel-reschedule') {
+        openRescheduleTopicId = null;
+        loadAllTopics();
+        return;
+      }
+
+      if (action === 'confirm-reschedule') {
+        const dateInput = document.getElementById('reschedule-date-' + topicId);
+        if (!dateInput || !dateInput.value) {
+          return;
+        }
+
+        updateTopic(topicId, {
+          nextReviewDate: dateInput.value
+        });
+        openRescheduleTopicId = null;
+        showToast('Rescheduled to ' + formatDisplayDate(dateInput.value));
+        loadAllTopics();
+        loadHomeScreen();
+        return;
+      }
+
+      if (action === 'delete-topic' && topic) {
+        if (window.confirm('Delete ' + topic.topicName + '?')) {
+          deleteTopic(topicId);
+          if (openRescheduleTopicId === topicId) {
+            openRescheduleTopicId = null;
+          }
+          showToast('Deleted');
+          loadAllTopics();
+          loadHomeScreen();
+        }
+      }
+    }
+
+    document.addEventListener('click', function (event) {
+      const tabButton = event.target.closest('.nav-btn');
+      if (tabButton) {
+        setActiveTab(tabButton.dataset.target);
+        return;
+      }
+
+      const allActionButton = event.target.closest('[data-all-action]');
+      if (allActionButton) {
+        handleAllAction(allActionButton.dataset.allAction, allActionButton.dataset.topicId);
+        return;
+      }
+
+      const scoreButton = event.target.closest('.score-btn');
+      if (scoreButton) {
+        handleScoreTap(scoreButton, scoreButton.dataset.topicId, parseInt(scoreButton.dataset.score, 10));
+      }
+    });
+
+    document.addEventListener('input', function (event) {
+      if (event.target && event.target.id === 'all-search') {
+        handleAllSearchInput(event);
+      }
+    });
+
+    loadLogScreen();
+    loadHomeScreen();
+    loadAllTopics();
+  </script>
+  <!-- PHASE 1 COMPLETE -->
+</body>
+</html>
